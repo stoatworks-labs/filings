@@ -49,15 +49,15 @@ transparent part of a clip they stand on their own.
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/filings/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/filings/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`filings-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/filings/releases/download/v0.1.0/filings-0.1.0-macos-universal.dmg) | 232 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`filings-macos-universal.zip`](https://github.com/stoatworks-labs/filings/releases/latest/download/filings-macos-universal.zip) | 194 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`filings-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/filings/releases/download/v0.1.1/filings-0.1.1-macos-universal.dmg) | 281 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`filings-macos-universal.zip`](https://github.com/stoatworks-labs/filings/releases/latest/download/filings-macos-universal.zip) | 234 KB |
 
 </details>
 
@@ -66,8 +66,8 @@ transparent part of a clip they stand on their own.
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`filings-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/filings/releases/download/v0.1.0/filings-0.1.0-windows-x86_64-setup.exe) | 252 KB |
-| x64 · .zip archive | [`filings-windows-x86_64.zip`](https://github.com/stoatworks-labs/filings/releases/latest/download/filings-windows-x86_64.zip) | 125 KB |
+| x64 · .exe installer | [`filings-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/filings/releases/download/v0.1.1/filings-0.1.1-windows-x86_64-setup.exe) | 277 KB |
+| x64 · .zip archive | [`filings-windows-x86_64.zip`](https://github.com/stoatworks-labs/filings/releases/latest/download/filings-windows-x86_64.zip) | 152 KB |
 
 </details>
 
