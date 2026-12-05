@@ -98,6 +98,13 @@ public:
 		neverPrime = on;
 	}
 
+	/// The --redraw negative control: a frame of no time snaps every follower
+	/// (a whole release), as v0.1.0 did.
+	void SetSnapAtZeroDtForTest( bool on )
+	{
+		snapAtZeroDt = on;
+	}
+
 	/// The --taps negative control: onset flux over every bin, hi-hats included.
 	void SetFullSpectrumForTest( bool on )
 	{
@@ -129,6 +136,7 @@ private:
 	bool primed = false;
 	bool neverPrime   = false;
 	bool fullSpectrum = false;
+	bool snapAtZeroDt = false;
 
 	unsigned long long onsets = 0;
 };

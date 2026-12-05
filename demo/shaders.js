@@ -86,15 +86,18 @@ void main()
 	}
 	float T      = clamp( texelFetch( Transmission, at, 0 ).r, 0.0, 1.0 );
 	float cover  = 1.0 - T;
-	vec3 light   = toLinear( src.rgb );
+	// An effect's input and output are premultiplied: the clip's straight
+	// colour first (an opaque clip's is its own, bit for bit).
+	vec3 light   = toLinear( src.a > 0.0 ? src.rgb / src.a : vec3( 0.0 ) );
 	// The clip is the light through a clear sheet; the filings stop it and
-	// show their own grey. Premultiplied, then back.
+	// show their own grey. Premultiplied in linear light, then straight.
 	vec3 shown   = light * src.a * T + vec3( Ink ) * cover;
 	float alpha  = src.a + ( 1.0 - src.a ) * cover;
 	if( Model == 1 )
 		shown = light * src.a + vec3( Ink ) * cover;
 	vec3 rgb     = alpha > 0.0 ? shown / alpha : light;
 	float outA   = Model == 2 ? 1.0 : alpha;
-	FragColor    = vec4( mix( src.rgb, toCode( rgb ), MixAmount ), mix( src.a, outA, MixAmount ) );
+	// And premultiplied out, Mix between two premultiplied colours.
+	FragColor    = mix( src, vec4( toCode( rgb ) * outA, outA ), MixAmount );
 }
 `;

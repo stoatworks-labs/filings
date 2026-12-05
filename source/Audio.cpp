@@ -8,11 +8,17 @@ namespace filings::audio
 namespace
 {
 /// A one-pole coefficient for a time constant, given the frame length. Returns
-/// 1 -- snap straight to the target -- for a time constant of zero.
-float coefficient( float dt, float tau )
+/// 1 -- snap straight to the target -- for a time constant of zero, and on the
+/// very first frame (`snap`, dt 0 there). Any other frame of no time is 0: no
+/// time passed, so nothing attacks, releases or decays. (It was 1, a whole
+/// release, and Resolume draws every instant two or more times at the same
+/// time: the onset bar and the peaks fell to their floors between frames.)
+float coefficient( float dt, float tau, bool snap )
 {
-	if( tau <= 1e-4f || dt <= 0.0f )
+	if( tau <= 1e-4f )
 		return 1.0f;
+	if( dt <= 0.0f )
+		return snap ? 1.0f : 0.0f;
 
 	return 1.0f - std::exp( -dt / tau );
 }
@@ -57,11 +63,12 @@ void Analyser::Update( const float* bins, int count, float dt, const Settings& s
 {
 	const int n = std::clamp( count, 0, kBins );
 
-	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ) );
-	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ) );
-	const float peakFall = coefficient( dt, kPeakTau );
-	const float fluxFall = coefficient( dt, 1.0f );
-	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ) );
+	const bool snap      = !primed || snapAtZeroDt;
+	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ), snap );
+	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ), snap );
+	const float peakFall = coefficient( dt, kPeakTau, snap );
+	const float fluxFall = coefficient( dt, 1.0f, snap );
+	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ), snap );
 
 	float sum      = 0.0f;
 	float riseSum  = 0.0f;

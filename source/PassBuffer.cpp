@@ -29,6 +29,19 @@ bool PassBuffer::Ensure( GLsizei requestedWidth, GLsizei requestedHeight, GLint 
 	if( !Initialise( requestedWidth, requestedHeight, format ) )
 		return false;
 
+	//The SDK attaches a 24-bit depth buffer to every FBO, and nothing here
+	//tests depth: 33 MB at 4K for nothing. Detached and freed.
+	if( depthBufferID != 0 )
+	{
+		GLint previousFBO = 0;
+		glGetIntegerv( GL_FRAMEBUFFER_BINDING, &previousFBO );
+		glBindFramebuffer( GL_FRAMEBUFFER, fboID );
+		glFramebufferRenderbuffer( GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0 );
+		glBindFramebuffer( GL_FRAMEBUFFER, static_cast< GLuint >( previousFBO ) );
+		glDeleteRenderbuffers( 1, &depthBufferID );
+		depthBufferID = 0;
+	}
+
 	sampling = requestedSampling;
 	wrap     = requestedWrap;
 

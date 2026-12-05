@@ -45,6 +45,8 @@ MUTANTS=(
 	"source/Shaders.cpp|vec2 n   = vec2( -u.y, u.x );|vec2 n   = vec2( +u.y, u.x );|--draw|GLSL: the needle's quad sheared off its axis, - -> +"
 	"source/Shaders.cpp|vec3 shown   = light * src.a * T + vec3( Ink ) * cover;|vec3 shown   = light * src.a * T - vec3( Ink ) * cover;|--draw|GLSL: the filings' grey subtracted, + -> -"
 	"source/Shaders.cpp|float alpha  = src.a + ( 1.0 - src.a ) * cover;|float alpha  = src.a - ( 1.0 - src.a ) * cover;|--alpha|GLSL: the filings take alpha away over a clear clip, + -> -"
+	"source/Shaders.cpp|vec4( toCode( rgb ) * outA, outA )|vec4( toCode( rgb ) / outA, outA )|--alpha|GLSL: straight colour out, not premultiplied, * -> /"
+	"source/Audio.cpp|		return snap ? 1.0f : 0.0f;|		return snap ? 1.0f : 1.0f;|--redraw|C++: a frame of no time releases the followers whole, 0 -> 1"
 )
 
 limit() {

@@ -166,7 +166,7 @@ step "Software renderer (CI's, at 320x180)"
 # this GPU, but the software renderer's first draw of a sheet differs from its
 # later draws of the same sheet by up to 2.2e-5 (well under a code), so both
 # fail there. Their state equality holds anywhere (AGENTS.md).
-SOFTWARE="dipole taps draw alpha clock glstate"
+SOFTWARE="dipole taps draw alpha clock glstate redraw"
 for check in $SOFTWARE; do
 	if out=$( FGTEST_RENDERER=software "$FGTEST" --$check --size 320x180 2>&1 ); then
 		printf '   ok   fgtest --%s (software): %s measurements\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' )"
@@ -228,6 +228,13 @@ s3=${PIPESTATUS[0]}
 set -e
 [[ "$s1" -eq 1 && "$s2" -eq 1 && "$s3" -eq 1 ]] || fail "a closed stdout gave exit $s1 (--pipe), $s2 (--pipe --kicks), $s3 (--film), not 1"
 echo "ok   2.5 frames in, exactly 2 out; --film 3 is 3; a bad cue, a bad option, abc and nan refused (exit 2); | head -c 1 exits 1, not 141"
+# Resolume draws each instant two or more times at the same host time
+# (preview, output, thumbnails): drawn three times a frame, 186 frames of the
+# harness's music must be the same bytes as drawn once.
+"$FGTEST" --film 186 --kicks --size 64x36 > "$out" 2>/dev/null || fail "--film 186 --kicks"
+"$FGTEST" --film 186 --kicks --repeat 3 --size 64x36 > "$raw" 2>/dev/null || fail "--film 186 --kicks --repeat 3"
+cmp -s "$out" "$raw" || fail "drawn three times a frame (--repeat 3), the film differs from drawn once"
+echo "ok   186 frames of kicks drawn three times a frame (--repeat 3) are byte-for-byte the frames drawn once"
 rm -f "$raw" "$cues" "$out"
 
 #---------------------------------------------------------------------------
@@ -252,6 +259,22 @@ step "Dead controls"
 #---------------------------------------------------------------------------
 # The only thing that catches a uniform whose name does not match the C++.
 python3 tools/sweep.py --build "$BUILD" || fail "a dead control"
+
+#---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+#---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
 
 #---------------------------------------------------------------------------
 step "Cost"

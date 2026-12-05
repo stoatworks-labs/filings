@@ -20,6 +20,9 @@ namespace filings
     The plugin, `SW Filings`: the clip is the light coming up through a sheet
     of iron filings, magnets under the sheet, and the music taps it.
 
+    A repeat draw of an instant already drawn (Resolume's preview, output and
+    thumbnails) draws the same sheet and advances nothing (IsRepeat).
+
     Each frame: the clock, the audio, then at most one tap (Trigger), which is
     the only thing that moves a filing; then the filings are drawn (only
     re-uploaded when the sheet changed) and composited over the clip.
@@ -108,6 +111,11 @@ public:
 	{
 		unprimed = on;
 	}
+	/// --redraw's negative control: every draw counts, repeats included.
+	void SetRepeatGuardOffForTest( bool on )
+	{
+		repeatGuardOff = on;
+	}
 	void SetClockScaleForTest( double scale )
 	{
 		clockScale = scale;
@@ -142,6 +150,10 @@ public:
 	{
 		return transmission.TextureID();
 	}
+	GLuint TransmissionFramebufferID() const
+	{
+		return transmission.GetGLID();
+	}
 	double HostNow() const
 	{
 		return now;
@@ -153,6 +165,7 @@ public:
 	}
 
 private:
+	bool IsRepeat();
 	void UpdateClock();
 	void UpdateAudio( double dt );
 	void upload();
@@ -192,6 +205,10 @@ private:
 	bool settledJump    = false;
 	double now          = 0.0;
 	double lastNow      = -1.0;
+	// The repeat guard: the host time of the last counted draw, raw.
+	double lastGuardTime = -1.0;
+	int repeatRun        = 0;
+	bool repeatGuardOff  = false;
 
 	float bpm          = 120.0f;
 	float barPhase     = 0.0f;

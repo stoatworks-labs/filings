@@ -15,7 +15,7 @@
  *   2. composite  the clip and the transmission to the output, in linear light:
  *                 out = clip x T + ink x ( 1 - T ), alpha = a + ( 1 - a )( 1 - T ).
  *
- * As in the plugin, the transmission is RGBA32F. Rendering into it needs
+ * The transmission is RGBA32F (the plugin's is R32F: the same numbers, in red). Rendering into it needs
  * EXT_color_buffer_float (the kit asks for it and stops without it), and
  * blending into it needs EXT_float_blend, which desktop GL 4.1 has in core and
  * WebGL2 only as an extension. A browser without EXT_float_blend gets an
@@ -66,7 +66,7 @@ export function createPasses(gl) {
   const transmission = new PassBuffer(gl, { filter: 'nearest' });
 
   return {
-    /** RGBA32F as in the plugin, or RGBA16F where the browser cannot blend into 32-bit floats. */
+    /** RGBA32F (the plugin's R32F, in red), or RGBA16F where the browser cannot blend into 32-bit floats. */
     floatBlend,
 
     /**

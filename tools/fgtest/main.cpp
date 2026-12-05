@@ -24,6 +24,7 @@
 */
 
 #include "Controls.h"
+#include "Diag.h"
 #include "Filings.h"
 #include "Physics.h"
 #include "Shaders.h"
@@ -49,6 +50,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -375,6 +377,10 @@ Floats readTexture( GLuint texture, int width, int height, GLenum layout = GL_RG
 // A rig: the real plugin, a clip, a float output framebuffer, a synthetic
 // clock and, when asked for, a synthetic beat.
 //---------------------------------------------------------------------------
+/// --repeat N: every frame drawn N times at the same host time, as Resolume
+/// draws an instant for its preview, output and thumbnails.
+int g_repeat = 1;
+
 struct Rig
 {
 	FilingsPlugin plugin;
@@ -385,6 +391,8 @@ struct Rig
 	double bpm = 0.0;///< 0: no beat sent
 	/// What SetTime is told for frame f: timeOffset + timeScale x f / fps.
 	double timeOffset = 0.0, timeScale = 1.0;
+	/// Draws a frame: 1, or --repeat's N (the same host time each draw).
+	int repeats = g_repeat;
 	std::function< void( int ) > beforeFrame;
 
 	ProcessOpenGLStruct process    = {};
@@ -482,14 +490,17 @@ struct Rig
 			if( bpm > 0.0 )
 				plugin.SetBeatInfo( static_cast< float >( bpm ), static_cast< float >( std::fmod( Seconds( frame ) * bpm / 240.0, 1.0 ) ) );
 			++frame;
-			glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
-			glViewport( 0, 0, width, height );
-			glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
-			glClear( GL_COLOR_BUFFER_BIT );
-			if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+			for( int draw = 0; draw < std::max( repeats, 1 ); ++draw )
 			{
-				std::fprintf( stderr, "ProcessOpenGL failed\n" );
-				return false;
+				glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
+				glViewport( 0, 0, width, height );
+				glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
+				glClear( GL_COLOR_BUFFER_BIT );
+				if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+				{
+					std::fprintf( stderr, "ProcessOpenGL failed\n" );
+					return false;
+				}
 			}
 		}
 		return true;
@@ -832,6 +843,8 @@ struct Perturb
 	bool floatClock     = false;
 	bool unprimed       = false;
 	bool fullSpectrum   = false;
+	bool repeatGuardOff = false;
+	bool snapAtZeroDt   = false;
 	int compositeModel  = 0;
 };
 
@@ -879,7 +892,8 @@ int main( int argc, char** argv )
 			             "  --list            every parameter and its default\n"
 			             "  --pipe            raw RGBA frames in on stdin, out on stdout\n"
 			             "  --film N          N frames, raw RGBA on stdout\n"
-			             "  --script PATH     cues for --pipe/--film: 'frame Name value'\n\n"
+			             "  --script PATH     cues for --pipe/--film: 'frame Name value'\n"
+			             "  --repeat N        draw every frame N times at the same host time, as Resolume does (default 1)\n\n"
 			             "  --all             every check below, at 1280x720 and 320x180 (--size: that raster alone)\n"
 			             "  --negative        each check against the wrong models it must catch\n"
 			             "  --bench           ms a frame at 720p, 1080p and 4K\n"
@@ -920,6 +934,15 @@ int main( int argc, char** argv )
 			scriptPath = argv[ ++i ];
 		else if( argument == "--list" )
 			mode = "list";
+		else if( argument == "--repeat" && hasNext )
+		{
+			g_repeat = std::atoi( argv[ ++i ] );
+			if( g_repeat < 1 )
+			{
+				std::fprintf( stderr, "--repeat must be at least 1\n" );
+				return 2;
+			}
+		}
 		else if( argument == "--size" && hasNext )
 		{
 			const std::string value = argv[ ++i ];

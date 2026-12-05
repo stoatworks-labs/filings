@@ -37,4 +37,7 @@ void error( const std::string& message );
 /// Full path of the log file, for the README to point at.
 std::string logPath();
 
+/// fgtest --diag: forget the folder, so the next init() makes it again.
+void resetForTest();
+
 } // namespace filings::diag

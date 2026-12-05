@@ -1,5 +1,7 @@
 #include "Filings.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 #include "Shaders.h"
@@ -23,6 +25,13 @@ constexpr int kClockVotes = 4;
 constexpr int kClockPatience = 30;
 /// Host seconds a single frame may advance by.
 constexpr double kMaxFrameDelta = 0.1;
+/// The fleet's repeat guard: Resolume draws each instant two or more times
+/// (preview, output, thumbnails) with SetTime repeating the same time. A draw
+/// whose host time moved by less than this (and not backwards) is a repeat...
+constexpr double kRepeatSeconds = 0.0005;
+/// ...while there have been at most this many in a row; past it the host's
+/// clock has stopped, and every call counts again.
+constexpr int kMaxRepeats = 8;
 /// --still's negative control: the pass a sheet that never pins takes every
 /// frame, x the reference dose.
 constexpr double kCreep = 0.05;
@@ -54,6 +63,18 @@ bool sameMagnets( const Magnets& a, const Magnets& b )
 static_assert( PT_COUNT - PT_ABOUT_TEXT == stoatworks::about::kParamCount, "the About run no longer matches StoatworksAbout.h" );
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	filings::diag::init();
+	filings::diag::info( message );
+}
+} // namespace
+
 FilingsPlugin::FilingsPlugin()
 {
 	SetMinInputs( 1 );
@@ -99,6 +120,10 @@ FilingsPlugin::FilingsPlugin()
 	}
 	for( FFUInt32 i = PT_ABOUT_TEXT; i < PT_COUNT; ++i )
 		SetParamGroup( i, "About" );
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
@@ -117,6 +142,9 @@ GLint FilingsPlugin::where( const FFGLShader& shader, const char* name )
 //---------------------------------------------------------------------------
 FFResult FilingsPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//The host's state, put back however this returns: shader compiles and
+	//the vertex arrays below go through state it may have bound.
+	ScopedGLState restore;
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -149,8 +177,6 @@ FFResult FilingsPlugin::InitGL( const FFGLViewportStruct* vp )
 	//The needles: one vertex array, its buffer stepping once an instance; and
 	//an empty one for the composite's full-screen triangle (a core profile
 	//draws nothing without a vertex array bound).
-	SavedGLState saved;
-	saved.Capture();
 	glGenVertexArrays( 2, vaos );
 	glGenBuffers( 1, &vbo );
 	glBindVertexArray( vaos[ 0 ] );
@@ -158,7 +184,6 @@ FFResult FilingsPlugin::InitGL( const FFGLViewportStruct* vp )
 	glEnableVertexAttribArray( 0 );
 	glVertexAttribPointer( 0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof( float ), nullptr );
 	glVertexAttribDivisor( 0, 1 );
-	saved.Restore();
 	uploadedGeneration = ~0ull;
 
 	diag::info( "initialised" );
@@ -212,7 +237,9 @@ void FilingsPlugin::upload()
 //---------------------------------------------------------------------------
 void FilingsPlugin::render( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height )
 {
-	if( !transmission.Ensure( width, height, GL_RGBA32F, PassBuffer::Sampling::Nearest ) )
+	//One channel: only T is ever read. RGBA32F was four times the memory and
+	//the blend bandwidth for the same numbers (132 MB at 4K).
+	if( !transmission.Ensure( width, height, GL_R32F, PassBuffer::Sampling::Nearest ) )
 	{
 		diag::error( "could not allocate the transmission buffer" );
 		return;
@@ -258,6 +285,24 @@ void FilingsPlugin::render( const FFGLTextureStruct* input, const GLint* hostVie
 	unbindTextureUnits( 2 );
 	glActiveTexture( GL_TEXTURE0 );
 	glUseProgram( 0 );
+}
+
+//---------------------------------------------------------------------------
+bool FilingsPlugin::IsRepeat()
+{
+	if( repeatGuardOff || hostTime < 0.0 )
+		return false;
+	const double raw   = hostTime;
+	const double moved = lastGuardTime >= 0.0 ? ( raw - lastGuardTime ) * ( clockScale > 0.0 ? clockScale : 1.0 ) : -1.0;
+	if( moved >= 0.0 && moved < kRepeatSeconds )
+	{
+		if( ++repeatRun <= kMaxRepeats )
+			return true;
+	}
+	else
+		repeatRun = 0;
+	lastGuardTime = raw;
+	return false;
 }
 
 //---------------------------------------------------------------------------
@@ -346,6 +391,18 @@ FFResult FilingsPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	if( width <= 0 || height <= 0 )
 		return FF_FAIL;
 
+	//A repeat of an instant already drawn: the same sheet again, nothing
+	//advanced -- no clock step, no audio, no tap, no scatter or count change
+	//(a press waits for the next instant). Before, the repeat's dt of 0 made
+	//every audio follower snap: the onset bar and the hit's peak fell to their
+	//floors between frames, so ghost notes tapped at the default Sensitivity
+	//and a soft kick as hard as a hard one (fgtest --redraw).
+	if( IsRepeat() )
+	{
+		render( input, hostViewport, pgl->HostFBO, width, height );
+		return FF_SUCCESS;
+	}
+
 	//Time, the audio and the beat.
 	UpdateClock();
 	if( settledJump )
@@ -407,6 +464,7 @@ FFResult FilingsPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 //---------------------------------------------------------------------------
 FFResult FilingsPlugin::DeInitGL()
 {
+	ScopedGLState restore;
 	uniformCache.clear();
 	needleShader.FreeGLResources();
 	compositeShader.FreeGLResources();

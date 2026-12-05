@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Fine Dust" uniqueId="FG01" className="SW Filings">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Filings" type="DryWetEffect" uniqueTypeId="FG01" uniqueId="3162002551188" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Filings" type="FFGLEffect" uniqueTypeId="FG01" uniqueId="9644688269363" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamChoice name="Poles" T="FLOAT" default="1" value="1" storeChoices="0"/>
+        <ParamRange name="Strength" T="DOUBLE" default="0.765775740146637" value="0.7658">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Depth" T="DOUBLE" default="0.7719796299934387" value="0.772">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pole 1 X" T="DOUBLE" default="0.3499999940395355" value="0.35">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pole 1 Y" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Pole 1 Sign" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Pole 2 X" T="DOUBLE" default="0.6499999761581421" value="0.65">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pole 2 Y" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Pole 2 Sign" T="FLOAT" default="1" value="1" storeChoices="0"/>
+        <ParamRange name="Pole 3 X" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pole 3 Y" T="DOUBLE" default="0.8199999928474426" value="0.8199999928474426">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Pole 3 Sign" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Pole 4 X" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pole 4 Y" T="DOUBLE" default="0.18000000715255737" value="0.18000000715255737">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Pole 4 Sign" T="FLOAT" default="1" value="1" storeChoices="0"/>
+        <ParamChoice name="Tap On" T="FLOAT" default="0" value="2" storeChoices="0"/>
+        <ParamRange name="Sensitivity" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Tap Strength" T="DOUBLE" default="0.5" value="0.4">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Friction" T="DOUBLE" default="0.4627564251422882" value="0.3">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Density" T="DOUBLE" default="0.27272728085517883" value="0.9">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Size" T="DOUBLE" default="0.5533767938613892" value="0.05">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Tone" T="DOUBLE" default="0.15000000596046448" value="0.15">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="FG01"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>
