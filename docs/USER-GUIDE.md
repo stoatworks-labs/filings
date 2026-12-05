@@ -21,19 +21,22 @@ lesson: the filings are opaque needles in it, and the clip is untouched between 
 card, 10 seconds of its music in (21 taps). The north pole is under the sun, the south pole a
 third of the frame to its right.*
 
-> **Before you rely on this:** it's at **v0.1.0**, the first release, and early days.
+> **Before you rely on this:** this is **v0.1.1**, and it's early days.
 > Everything below was compiled, rendered and measured offline on an Apple Silicon Mac (macOS
 > 26), by a harness that drives the plugin's own class in a headless GL context, at two rasters
 > (1280×720 and 320×180) and again on Apple's software renderer. The magnets' field matches the
 > closed form of point poles to 1e-15; a filing's turn under a tap matches a step-by-step
 > integration of its torque against friction to 1e-13 rad; a whole tap of the sheet, chains and
 > all, matches a second, independent coding of the same law to 1e-13. Over 600 frames of music
-> with no kick in it, while every magnet moves, no filing moves by a single bit. Eighteen models
-> that are wrong on purpose and 21 one-character changes to the shipped code are all caught, and
-> all 25 controls change the picture. In Resolume Arena 7.29.0 on a Mac it loaded with every
+> with no kick in it, while every magnet moves, no filing moves by a single bit. Twenty models
+> that are wrong on purpose and 23 one-character changes to the shipped code are all caught, and
+> all 25 controls change the picture. In Resolume Arena 7.29.0 on a Mac, v0.1.0 loaded with every
 > control, stayed still with tapping off while the magnets moved, and brought the field lines
 > up on Arena's beat; in Arena 7.27.1 on Windows the fleet's test gate passed it, with 23
-> controls changing the picture. It hasn't yet heard real music in Resolume, so Onset
+> controls changing the picture. On macOS, Resolume has only driven v0.1.1 through Arena's REST
+> API: it loads in Arena 7.29, and its six presets are listed, each recalls exactly, and each
+> was drawn there as a still on a test picture, never watched moving. v0.1.1 on Windows:
+> WINDOWS_PENDING. It hasn't yet heard real music in Resolume, so Onset
 > is untested there. How hard a tap shakes the sheet, and the friction, are chosen, not
 > measured. Try it on a spare layer before you put it in a show.
 >
@@ -214,6 +217,48 @@ filings at the end of a fixed sequence, so no filing already on the sheet moves.
 
 ---
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the effect's panel, has six
+presets for SW Filings. Filings has no Preset control of its own, so all six are Arena-only. Each
+sets **Poles**, **Strength**, **Depth**, the poles' places and signs, **Tap On**,
+**Sensitivity**, **Tap Strength**, **Friction**, **Density**, **Size** and **Tone**:
+
+- **Bar Magnet**: the defaults. N at the left and S at the right, a third of the frame apart,
+  tapped on every onset. Pick it to get back to the out-of-the-box look.
+- **Like Poles**: the defaults with pole 2 turned to N. The fields cancel on the line between the
+  poles, and the filings there never line up: a bare seam down the middle.
+- **Four-Pole Quadrupole**: four poles, N at the left and right and S at the top and bottom, so
+  every pole has an opposite neighbour and the loops run round the frame. 31 mT, 7% of the
+  frame's height deep, tapped on Resolume's beat rather than onsets, with shorter filings (1/103
+  of the frame) covering 24% of the sheet (32,730 of them).
+- **Single Pole Sun**: one N pole in the middle of the frame, 38 mT and only 5% deep, tapped on
+  the bar at 1.5× the reference tap, friction 0.14. The filings point straight out from the pole
+  like the spokes of a wheel. Short filings (1/113) covering 30% (48,541).
+- **Light Filings**: the bar magnet with the filings a light grey (Tone 0.9), fewer and longer
+  (16% of the sheet, 1/64 of the frame, 8,364 of them). For dark clips.
+- **Fine Dust**: the bar magnet in the finest filings (1/182 of the frame) covering 55% of the
+  sheet, which is the 60,000-filing cap, tapped every half beat at 0.8× with friction 0.12. It's
+  the costliest of the six: a tap takes about 8.5 ms of CPU at 1080p (see Performance).
+
+`presets/arena.json`, in the source, has the exact names and values; the Magnets, Tap, Filings
+and Look sections above say what each value does. As with any magnet change, a preset's magnets
+show only from the next tap; its filings and Tone change at once.
+
+There's nothing to install. The first time Arena or Avenue loads Filings, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Filings/` (Avenue's own folders in Avenue)
+before Resolume reads that folder, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave **Audio** (which audio source Onset listens to), **Mix**
+and Arena's own Opacity alone. Filings only replaces a preset it wrote and you haven't changed:
+edit one and yours stays, delete one and it stays gone. Delete the whole `SW Filings` folder to
+get them all back, or set the environment variable `STOATWORKS_ARENA_PRESETS=off` to stop it
+writing anything.
+
+None of them flashes: the worst change from one frame to the next is 0.056 of white (see
+Flashing).
+
+---
+
 ## How it works
 
 Each filing is a soft-iron needle with a long axis five times its width (a prolate spheroid).
@@ -238,7 +283,15 @@ The physics runs on the CPU, in double precision; the GPU only draws what it pla
 - **The picture.** Each needle is drawn with its exact coverage of every pixel, and the needles
   multiply into a transmission buffer. In linear light, out = clip × T + ink × (1 − T), T being
   how much light gets through the filings over the pixel, and the result is turned back into
-  sRGB. The alpha is the clip's, plus the filings where they cover a transparent part.
+  sRGB. The alpha is the clip's, plus the filings where they cover a transparent part. From
+  v0.1.1 the colour comes in premultiplied by its alpha, as Resolume hands an effect its clip,
+  and goes back premultiplied, with Mix fading between the two premultiplied colours, so the soft
+  edge of a keyed clip keeps its colour. (v0.1.0 took the colour as straight, which weighted a
+  half-transparent edge by its alpha twice.) An opaque clip comes out bit for bit as before.
+- **Resolume's drawing.** Resolume draws each moment two or more times, for its preview, its
+  output and its thumbnails. From v0.1.1 only the first draw of a moment moves anything; the
+  others draw the same sheet, and a Tap pressed during one waits for the next real frame. The
+  plugin also gives Resolume's drawing state back exactly as it found it.
 
 The clip never touches the physics, so nothing a clip does can move a filing.
 
@@ -251,14 +304,16 @@ filings) with the harness's music, medians:
 
 | | 720p | 1080p | 4K |
 | --- | --- | --- | --- |
-| GPU time a frame | 0.05 ms | 0.27 ms | 1.29 ms |
-| a whole frame without a tap | 0.28 ms | 0.50 ms | 1.98 ms |
-| a frame with a tap | 2.6 ms | 2.8 ms | 4.9 ms |
+| GPU time a frame | 0.06 ms | 0.16 ms | 0.69 ms |
+| a whole frame without a tap | 0.29 ms | 0.36 ms | 1.13 ms |
+| a frame with a tap | 2.4 ms | 2.8 ms | 3.5 ms |
 
 A tap's work is CPU time, on the frame of the kick, and it goes as the number of filings: about
-8.5 ms at 1080p at 60,000. The 4K GPU time is from one run. **Density and Size are the cost
-controls.** Nothing was timed inside
-Resolume, and nothing was timed on Windows.
+8.5 ms at 1080p at 60,000 (the Fine Dust preset). The 4K GPU time is from one run. **Density and
+Size are the cost controls.** From v0.1.1 the plugin holds a fifth of the GPU memory it did, 33 MB
+at 4K instead of 166 MB, and the 4K GPU time fell from about 1.3 ms to 0.7 ms; a tap still costs
+2.5 to 3 ms of CPU at the defaults. Nothing was timed inside Resolume, and nothing was timed on
+Windows.
 
 ---
 
@@ -283,6 +338,20 @@ sheet; the filings lie flat and pile in a ring round it instead.
 
 **Frames drop on the kick.** The tap's CPU work lands on one frame. Lower Density, or raise Size.
 
+**It taps on ghost notes, or soft kicks tap as hard as loud ones.** Before v0.1.1 that happened in
+Resolume: it draws each moment more than once, and every extra draw dropped the onset detector's
+level to the floor. From v0.1.1 only the first draw counts. If you still see it, try Sensitivity
+lower, and report it with the host and version.
+
+**The needles vanish, or the effect draws nothing, in one composition but not another.** Before
+v0.1.1 another effect could leave Resolume's drawing state changed (a MAX blend made the needles
+vanish; a bound pixel-upload buffer stopped it drawing at all). From v0.1.1 the plugin sets its own
+state and gives Resolume's back. If you still see it, it's a bug worth reporting.
+
+**A keyed clip's soft edges look dark or fringed.** Before v0.1.1 the composite read the clip's
+colour as straight when Resolume sends it premultiplied, so a half-transparent edge was darkened.
+From v0.1.1 it takes and writes premultiplied colour.
+
 **The effect does nothing at all.** That's what a shader that won't compile looks like. The log
 has the error, the GL renderer, and the host clock it settled on:
 
@@ -290,6 +359,10 @@ has the error, the GL renderer, and the host clock it settled on:
 macOS    ~/Library/Logs/filings/filings.YYYY-MM-DD.log
 Windows  %LOCALAPPDATA%\filings\logs\filings.YYYY-MM-DD.log
 ```
+
+From v0.1.1 the macOS log folder is made without a shell command, so a quote in your home folder's
+name no longer stops the log being written. Inside Resolume, the first time Filings is loaded also
+logs the presets it installed.
 
 ---
 
@@ -300,7 +373,8 @@ Windows  %LOCALAPPDATA%\filings\logs\filings.YYYY-MM-DD.log
   shape. Y runs up its height.
 - **A tap's CPU work lands on the kick's frame**: 2 to 3 ms at the defaults, about 8.5 ms at
   60,000 filings, measured on an M4 Max. In a busy composition that may cost a frame on the kick.
-- **The first tap at 4K once took 25 ms** where the rest took about 5, and that isn't explained.
+- **The first tap at 4K has taken 14.5 to 25 ms** where the rest take 3.5 to 5, and that isn't
+  explained.
 - **Filings lie flat.** They never stand up over a pole, so a pile is a ring round the pole with
   a bare centre. They never saturate, and the far end of each magnet is left out.
 - **The friction and how far one tap carries the filings are chosen**, not measured on a real
@@ -310,14 +384,17 @@ Windows  %LOCALAPPDATA%\filings\logs\filings.YYYY-MM-DD.log
   it on the beat and the bar, and took Tap and Scatter. Arena 7.27.1 on Windows, with no GPU,
   passed the fleet's gate: every control as declared, 23 of them changing the picture. Onset
   has not heard
-  real music through Resolume, nothing was timed inside it, and Avenue is untested.
+  real music through Resolume, nothing was timed inside it, and Avenue is untested. v0.1.1 has
+  only been driven through Arena's REST API on macOS: its six presets listed, recalled exactly
+  and drawn as stills. Its fixes are proven by the harness, not watched in Resolume. v0.1.1 on
+  Windows: WINDOWS_PENDING.
 - **Resolume's spectrum is unmeasured.** Onset assumes the kick is in the lowest quarter of its
   64 bins, and the Sensitivity scale is a guess that worked on the harness's music.
 - **The sheet covers frames up to twice as wide as they are tall.** A wider frame shows bare
   sheet at its sides.
 - **The inspector shows slider positions**, not millitesla. This guide gives the ranges and where
   the middle of each slider is.
-- **No presets** and no OpenFX version.
+- **No Preset control**: the six presets are only in Resolume's own menu. No OpenFX version.
 - **The [browser demo](https://filings-demo.stoatworks-labs.com/) is a port.** It runs the
   plugin's shaders unedited and a JavaScript port of its sheet, field and trigger, which only a
   reader checks. It has no audio, so Onset never taps there (press Tap, or tap on a beat at the

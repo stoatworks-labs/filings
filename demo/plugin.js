@@ -260,7 +260,7 @@ const DIFFERENCES = [
   'The harness’s card, the first clip, is fgtest’s buildCard, ported in double and handed over as 32-bit floats as the harness does, so it is the clip under the README’s picture. The kit’s other clips are 8-bit and premultiplied, the kit’s model of what Resolume hands an effect, and the plugin’s composite takes premultiplied colour in and writes premultiplied colour out, as Resolume hands an effect and takes it back; the page’s canvas composites it as premultiplied too.',
   'The host row, the line under the picture and the Presets menu are the page’s, not the plugin’s. The presets are whole states on top of the plugin’s defaults; all but the first press Scatter, so each starts from a fresh sheet, and all but the first tap on the beat.',
   'The output is the page’s 8-bit canvas. The plugin’s negative-control hooks (its harness’s deliberately wrong models) are off here, as in a shipped instance.',
-  'The plugin’s harness, fgtest, is what checks the filings: the poles’ field against its closed form to 1e-15, a filing’s turn against an RK4 integration of its torque against friction to 1e-13 rad, a whole pass of the sheet against a second, brute-force coding of the same law to 1e-13, and the needles read off the picture against the dipole’s direction; it shows that over 600 frames of music with no kick, while every magnet moves, no filing moves by a bit, and it catches 18 wrong models and 21 mutants. The plugin has never been loaded into Resolume; the README’s Status says so.',
+  'The plugin’s harness, fgtest, is what checks the filings: the poles’ field against its closed form to 1e-15, a filing’s turn against an RK4 integration of its torque against friction to 1e-13 rad, a whole pass of the sheet against a second, brute-force coding of the same law to 1e-13, and the needles read off the picture against the dipole’s direction; it shows that over 600 frames of music with no kick, while every magnet moves, no filing moves by a bit, and it catches 20 wrong models and 23 mutants. Arena 7.29 on a Mac has loaded the plugin and recalled its presets over Resolume’s REST API; the README’s Status says what has and hasn’t been tried.',
 ];
 
 //===========================================================================
@@ -362,7 +362,7 @@ function buildStatusLine() {
     const beats = { [TapOn.Beat]: 1, [TapOn.HalfBeat]: 0.5, [TapOn.TwoBeats]: 2, [TapOn.Bar]: 4 }[mode];
     const taps = `${current.taps} tap${current.taps === 1 ? '' : 's'} on this sheet`;
     const cost = current.lastTapMs === null ? '' : ` · the last took ${current.lastTapMs.toFixed(1)} ms on this page’s one thread`;
-    const buffer = current.passes.floatBlend ? '' : ' · transmission in RGBA16F (this browser cannot blend into 32-bit floats; the plugin’s is RGBA32F)';
+    const buffer = current.passes.floatBlend ? '' : ' · transmission in RGBA16F (this browser cannot blend into 32-bit floats; the plugin’s is R32F)';
     line.textContent = `${count.toLocaleString('en-GB')} filings · ${taps}${cost}${buffer}`;
     if (mode === TapOn.Onset) {
       note.textContent = 'Tap On is Onset, the plugin’s default: it taps on hits in Resolume’s audio, and no audio reaches this page, so nothing taps the sheet but Tap. Press Tap (in the host row, or on the panel), or set Tap On to Beat, or pick a preset.';

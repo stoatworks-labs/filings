@@ -2,7 +2,10 @@
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
 > (Anthropic), directed and reviewed by a human author. **In Resolume it has been seen
-> working, on the beat, but not with real music or in a show** ([Status](#status)). The
+> working, on the beat, but not with real music or in a show** ([Status](#status)). v0.1.1
+> has only been driven through Arena's REST API on macOS: it loads in Arena 7.29, and its six
+> presets are listed, recalled exactly and drawn there as stills on a test picture, never
+> watched moving. v0.1.1 on Windows: WINDOWS_PENDING. The
 > measurements are by an offline harness, `fgtest`, that drives
 > the real plugin class through the same `ProcessOpenGL` a host calls, in a headless GL
 > context on a synthetic clock, on this Mac's GPU at two rasters. The magnets' field is the
@@ -13,7 +16,7 @@
 > they stop, and the full sheet ends **14°** from the magnets' field on average, after
 > **27°** at the first kick: the lines come up over the music, not at once. Over 600 frames of
 > music with no kick in it, while every magnet moves, **no filing moves by a single bit**.
-> **18** deliberately wrong models and **21** one-character mutants of the shipped code are all
+> **20** deliberately wrong models and **23** one-character mutants of the shipped code are all
 > caught. How hard a tap shakes the sheet, and the friction, are **chosen**, not measured: see
 > [Status](#status).
 
@@ -97,19 +100,83 @@ Nothing but a tap moves a filing: not the magnets, not Strength, not Friction. T
 point, and it means that without music (or Tap On a beat, or a press) the magnet controls
 change nothing you can see.
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu (the dropdown at the top of the effect's panel) has
+six presets for SW Filings. Filings has no Preset control, so all six are Arena-only. Each
+sets the magnets, Tap On, Sensitivity, Tap Strength, the filings and Tone:
+
+- **Bar Magnet**: the defaults. N at the left, S at the right, tapped on every onset.
+- **Like Poles**: the defaults with both poles N. The fields cancel between them and leave a
+  bare seam down the middle.
+- **Four-Pole Quadrupole**: four poles, N at the left and right, S at the top and bottom,
+  31 mT, 7% of the frame's height deep, tapped on the beat; shorter filings (1/103 of the
+  frame) covering 24% (32,730 of them).
+- **Single Pole Sun**: one N pole in the middle, 38 mT, 5% deep, tapped on the bar at 1.5×
+  the reference tap with friction 0.14. The filings point straight out from it like spokes.
+  Short filings (1/113) covering 30% (48,541).
+- **Light Filings**: the bar magnet in a light grey (Tone 0.9), fewer and longer filings
+  (16%, 1/64 of the frame, 8,364 of them). For dark clips.
+- **Fine Dust**: the bar magnet in the finest filings (1/182 of the frame) covering 55%, at
+  the 60,000 cap, tapped every half beat at 0.8× with friction 0.12. The costliest of the six:
+  a tap is about 8.5 ms of CPU at 1080p.
+
+`presets/arena.json` has the exact names and values; the [user guide](docs/USER-GUIDE.md) says
+what each control does. As with any magnet change, a preset's magnets show only from the next
+tap; its filings and Tone show at once.
+
+There's nothing to install: the first time Arena or Avenue loads Filings, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Filings/` (Avenue's own folders in Avenue)
+before Resolume reads that folder. Loaded anywhere but Resolume, it writes nothing. No preset
+touches Audio (your FFT routing), Mix or Arena's Opacity. Filings only replaces a preset it
+wrote and you haven't changed: edit one and yours stays, delete one and it stays gone. Delete
+the `SW Filings` folder to get them all back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it
+writing anything. None of them flashes: the worst frame-to-frame step is 0.056 of white.
+
 ## Status
 
-**v0.1.0, 18 November 2026: the first release.** Measured offline on macOS, the table below;
+**v0.1.1.** v0.1.0 came out on 18 November 2026: measured offline on macOS, the table below;
 then loaded into Resolume Arena 7.29.0 on a Mac, where it held still with tapping off and
 brought the field lines up on Arena's beat; in Arena 7.27.1 on Windows the fleet's gate passed
 the released DLL (9 passed, 0 failed, 2 skipped). It has not met real music in Resolume.
 
+v0.1.1 adds the presets above, and:
+
+- **Onset taps hold up when Resolume draws a moment more than once.** Resolume draws each
+  instant two or more times at the same time, for its preview, its output and its thumbnails.
+  Each extra draw used to drop the onset detector's level and the hit's peak to the floor, so
+  ghost notes tapped at the default Sensitivity, soft kicks tapped as hard as loud ones, and
+  extra draws could fire taps of their own and move the sheet on. Now only the first draw of
+  an instant counts; the others show the same sheet. A Tap pressed during an extra draw waits
+  for the next real frame. Beat taps and presses were already right.
+- **Soft and partly transparent edges of keyed clips.** The composite now takes the clip's
+  colour premultiplied, as Resolume hands it over, writes premultiplied colour back, and Mixes
+  between the two premultiplied. Before, a half-transparent edge was weighted by its alpha
+  twice. Opaque clips come out bit for bit as before.
+- **Resolume's drawing state is given back as it was found**, at load, every frame and at
+  unload: the program, the textures on units 0 and 1, the framebuffers, the renderbuffer, the
+  pixel-upload buffer and its layout, and the blend equation. A host left in MAX blending no
+  longer makes the needles vanish, and a host with a pixel-upload buffer bound no longer makes
+  it draw nothing.
+- **The log folder is made without a shell**, so it works when your home folder's name has a
+  quote in it.
+- **A fifth of the GPU memory.** The transmission buffer is one channel, not four, and the
+  depth buffer nothing used is freed: 166 MB at 4K down to 33 MB. The 4K GPU time fell from
+  about 1.3 ms to 0.7 ms. A tap still costs 2.5–3 ms of CPU at the defaults.
+
+**macOS, v0.1.1 in Resolume Arena 7.29**: Resolume has only driven it through its REST API.
+It loads, and every one of the six presets is listed under SW Filings and recalls exactly the
+values `presets/arena.json` asks for, read back through the API. Each was drawn there as a
+still on a test picture; none was watched moving, so the taps, and the fixes above, are proven
+by the harness, not in Resolume. v0.1.1 on Windows: WINDOWS_PENDING.
+
 ### Measured offline, on macOS
 
 `tools/verify.sh` passes on this machine (Apple Silicon, macOS 26) against a fresh universal
-Release build (16 November 2026). The picture checks run at **two rasters**, 1280×720 and
-320×180, and six of them again on **Apple's software renderer** at 320×180; the state checks
-need no raster.
+Release build (16 November 2026 for v0.1.0; again for v0.1.1 on 5 December 2026, its oxbow
+step and its "Arena presets" step included). The picture checks run at **two rasters**,
+1280×720 and 320×180, and seven of them again on **Apple's software renderer** at 320×180
+(six before v0.1.1); the state checks need no raster.
 
 | check | result |
 | --- | --- |
@@ -120,26 +187,30 @@ need no raster.
 | `--dipole` | the needles' orientation read off the picture: lone filings within **1.54°** (4.68° at 320×180) of the prediction, against an instrument bias of 1.73° (4.74°) on the same patches; the full model **5.3°** (7.6°) from the dipole's direction |
 | `--still` | 600 frames of music with no kick while every magnet circles and the physics controls ramp: the sheet **0 frames** different, the picture **0 frames** different. With kicks, exactly the tap frames change the sheet |
 | `--taps` | taps on exactly the kick frames (and the first ghost note, before the detector's floor has built); every ghost too at Sensitivity 1; hard kicks at the reference tap to **1e-7**, soft ones at most 0.886 of it, the ghost 0.057; on the beat at 128 BPM on the right frames; a press taps once |
-| `--draw` | each needle's ink is its ellipse's area to **0.09%**, centred to **0.03 px**, along its angle to **0.02°**; the clip shows through as clip × T to **0 codes** |
-| `--alpha` | alpha = α + (1 − α)(1 − T) to **0 codes**; over a clear clip the filings reach alpha **1.0** (0.91 at 320×180, where a needle is under a pixel wide); Mix 0 the clip bit for bit |
+| `--draw` | each needle's ink is its ellipse's area to **0.09%**, centred to **0.03 px**, along its angle to **0.02°**; the clip shows through as clip × T to **0 codes**; from v0.1.1 the transmission buffer is one 32-bit float a pixel with no depth buffer, **33 MB** at 4K |
+| `--alpha` | alpha = α + (1 − α)(1 − T) to **0 codes**; over a clear clip the filings reach alpha **1.0** (0.91 at 320×180, where a needle is under a pixel wide); Mix 0 the clip bit for bit. From v0.1.1, premultiplied in and out: the colour within **0.0001 codes** of the harness's premultiplied model and never above its alpha (v0.1.0's straight output was 103 codes off) |
 | `--resize` | 1280×720 → 320×180 → 1920×1080 mid-run: the sheet bit for bit a run never resized; the picture **0** values from a fresh instance's |
 | `--clock` | a host clock at 4.99e8 ms taps on the same frames and doses as one from 0; the unit settles offline |
-| `--glstate` | the host's GL state comes back, **0** things changed |
-| `--pipe` | 2.5 frames in, exactly 2 out; bad cues and settings refused; a closed stdout (`\| head -c 1`) exits 1, not 141 |
-| `--negative` | **18** deliberately wrong models, **18** caught |
-| mutation | **21** one-character mutants of the shipped GLSL and C++, **21** caught |
+| `--glstate` | a host with its own program, vertex array, buffers, renderbuffer, read framebuffer, pixel-upload buffer and layout, MAX blending, viewport, clear colour and textures on three units: InitGL, the frames (a tap, a resize, an upload buffer bound) and DeInitGL change **nothing**, and the picture drawn over it is **0** values from a clean host's. v0.1.0's frames left the program, the renderbuffer, the read framebuffer and three texture bindings changed, raised a GL error with an upload buffer bound, and drew 747,817 values differently |
+| `--redraw` | from v0.1.1: every frame drawn three times at the same host time, and the clock stopped for 12 extra draws, on Onset (kicks soft and hard, a press) and on Beat: the same taps, the same sheet and **0** picture values different from one draw a frame. v0.1.0 on Onset tapped 13 times where it should have tapped 8 |
+| `--diag` | from v0.1.1: the first constructor takes **0.016 ms** and makes no log folder; InitGL makes it through a path with a quote and a space in it (v0.1.0's shell command failed there) |
+| `--pipe` | 2.5 frames in, exactly 2 out; bad cues and settings refused; a closed stdout (`\| head -c 1`) exits 1, not 141; from v0.1.1, 186 frames of kicks drawn three times a frame (`--repeat 3`) are byte for byte the frames drawn once |
+| `--negative` | **20** deliberately wrong models, **20** caught (18 before v0.1.1) |
+| mutation | **23** one-character mutants of the shipped GLSL and C++, **23** caught (21 before v0.1.1) |
+| Arena presets | from v0.1.1: the preset XML compiled in is what `presets/arena.json` says |
 | `tools/sweep.py` | all **25** controls measurably change the picture (with music in) |
 | shaders | all 4 compile through `glslc`, not merely through Apple's driver |
 | the bundle | universal (`x86_64 arm64`), exports `plugMain`, ad-hoc signs; `oxbow` reads `SW Filings` / `FG01` / `effect` and renders through it |
 
-Render cost, from verify.sh's final run on 16 November 2026 with other builds sharing the
-machine, at the defaults (12,478 filings) with the harness's kicks: GPU time **0.05 ms** at
-720p, **0.27 ms** at 1080p and **1.29 ms** at 4K (one run); a whole frame without a tap
-**0.28**, **0.50** and **1.98 ms**. A frame with a tap adds the tap's CPU work: **2.6**,
-**2.8** and **4.9 ms** median (worst **2.6**, **6.4** and **24.5 ms**, the worst being the
-first tap measured). At 60,000 filings a tap frame takes **8.5 ms** at 1080p. macOS only.
+Render cost, from v0.1.1's verify.sh run on 5 December 2026 with other builds sharing the
+machine, at the defaults (12,478 filings) with the harness's kicks: GPU time **0.06 ms** at
+720p, **0.16 ms** at 1080p and **0.69 ms** at 4K (one run; v0.1.0: 0.05, 0.27 and 1.29 ms); a
+whole frame without a tap **0.29**, **0.36** and **1.13 ms**. A frame with a tap adds the
+tap's CPU work: **2.4**, **2.8** and **3.5 ms** median (worst **2.4**, **3.8** and **14.5 ms**,
+the worst being the first tap measured). At 60,000 filings a tap frame takes **8.4 ms** at
+1080p. macOS only.
 
-### In Resolume (18 November 2026)
+### In Resolume (v0.1.0, 18 November 2026)
 
 **macOS: Arena 7.29.0 (33052), Apple M4 Max (GL 4.1 Metal).** A local universal build of the
 release source (`build-verify/Filings.bundle`, ad-hoc signed), installed for the probe and
@@ -191,12 +262,16 @@ gates until then: **9 passed, 0 failed, 2 skipped.**
 - **Where Resolume's FFT bins sit** has not been measured; the onset detector assumes kicks are
   in the lowest quarter.
 - A tap's work lands on one frame: at the defaults 2–3 ms of CPU on the kick, about 8.5 ms at
-  60,000 filings. The first tap measured at 4K once took 25 ms, unexplained.
+  60,000 filings (Fine Dust is there). The first tap measured at 4K has taken 14.5 to 25 ms,
+  unexplained.
+- **v0.1.1's fixes in Resolume.** The repeat guard, the premultiplied composite and the GL
+  state are proven by the harness against what Resolume does, not watched in Resolume; there
+  the presets have only been recalled and drawn as stills. v0.1.1 on Windows: WINDOWS_PENDING.
 - **Pole X runs across the frame's width**, so on a 4:3 frame the default poles sit closer in
   frame heights than on 16:9, and the pattern changes with the frame's shape.
 - The defaults were chosen over five of Resolume's bundled clips through `--pipe`, looked at as
   stills, not in a show.
-- No presets and no OpenFX port. The [user guide](docs/USER-GUIDE.md) is the long version of
+- No Preset control (the six presets are only in Resolume's own menu) and no OpenFX port. The [user guide](docs/USER-GUIDE.md) is the long version of
   all this, and the [browser demo](#browser-demo) is a port (below).
 
 ## Build
@@ -232,9 +307,16 @@ OXBOW=/path/to/oxbow tools/verify.sh
 
 That's the whole lot: shader hygiene and `glslc`, a fresh universal build with no warnings,
 the bundle's architecture, plist and ad-hoc signature, a host's view of it through `oxbow`
-(required), every check at two rasters and six on the software renderer, the pipe, the
-negative controls, the mutants, the sweep for dead controls and the render cost. `CLAUDE.md`
-lists the checks one by one; `./build/fgtest --all` runs them all.
+(required), every check at two rasters and seven on the software renderer, the pipe (once a
+frame and drawn three times a frame), the negative controls, the mutants, the sweep for dead
+controls, the Arena presets and the render cost. `CLAUDE.md` lists the checks one by one;
+`./build/fgtest --all` runs them all, and `--repeat N` draws every frame N times at one host
+time, as Resolume does.
+
+The presets in Resolume's menu are written by hand in `presets/arena.json`.
+`arena_presets.py build .`, from the fleet's preset kit (stoatworks-backend/resolume-presets),
+turns that into the XML under `presets/arena/`, which is committed and compiled into the
+plugin, and `tools/verify.sh` checks it is current.
 
 Render a frame of your own:
 
