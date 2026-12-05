@@ -36,7 +36,7 @@ third of the frame to its right.*
 > controls changing the picture. On macOS, Resolume has only driven v0.1.1 through Arena's REST
 > API: it loads in Arena 7.29, and its six presets are listed, each recalls exactly, and each
 > was drawn there as a still on a test picture, never watched moving. v0.1.1 on Windows:
-> WINDOWS_PENDING. It hasn't yet heard real music in Resolume, so Onset
+> Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped). It hasn't yet heard real music in Resolume, so Onset
 > is untested there. How hard a tap shakes the sheet, and the friction, are chosen, not
 > measured. Try it on a spare layer before you put it in a show.
 >
@@ -387,7 +387,7 @@ logs the presets it installed.
   real music through Resolume, nothing was timed inside it, and Avenue is untested. v0.1.1 has
   only been driven through Arena's REST API on macOS: its six presets listed, recalled exactly
   and drawn as stills. Its fixes are proven by the harness, not watched in Resolume. v0.1.1 on
-  Windows: WINDOWS_PENDING.
+  Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 - **Resolume's spectrum is unmeasured.** Onset assumes the kick is in the lowest quarter of its
   64 bins, and the Sensitivity scale is a guess that worked on the harness's music.
 - **The sheet covers frames up to twice as wide as they are tall.** A wider frame shows bare

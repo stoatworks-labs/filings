@@ -5,7 +5,7 @@
 > working, on the beat, but not with real music or in a show** ([Status](#status)). v0.1.1
 > has only been driven through Arena's REST API on macOS: it loads in Arena 7.29, and its six
 > presets are listed, recalled exactly and drawn there as stills on a test picture, never
-> watched moving. v0.1.1 on Windows: WINDOWS_PENDING. The
+> watched moving. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped). The
 > measurements are by an offline harness, `fgtest`, that drives
 > the real plugin class through the same `ProcessOpenGL` a host calls, in a headless GL
 > context on a synthetic clock, on this Mac's GPU at two rasters. The magnets' field is the
@@ -168,7 +168,7 @@ v0.1.1 adds the presets above, and:
 It loads, and every one of the six presets is listed under SW Filings and recalls exactly the
 values `presets/arena.json` asks for, read back through the API. Each was drawn there as a
 still on a test picture; none was watched moving, so the taps, and the fixes above, are proven
-by the harness, not in Resolume. v0.1.1 on Windows: WINDOWS_PENDING.
+by the harness, not in Resolume. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 
 ### Measured offline, on macOS
 
@@ -266,7 +266,7 @@ gates until then: **9 passed, 0 failed, 2 skipped.**
   unexplained.
 - **v0.1.1's fixes in Resolume.** The repeat guard, the premultiplied composite and the GL
   state are proven by the harness against what Resolume does, not watched in Resolume; there
-  the presets have only been recalled and drawn as stills. v0.1.1 on Windows: WINDOWS_PENDING.
+  the presets have only been recalled and drawn as stills. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 - **Pole X runs across the frame's width**, so on a 4:3 frame the default poles sit closer in
   frame heights than on 16:9, and the pattern changes with the frame's shape.
 - The defaults were chosen over five of Resolume's bundled clips through `--pipe`, looked at as

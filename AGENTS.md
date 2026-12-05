@@ -9,7 +9,7 @@ changed).
 Public at github.com/stoatworks-labs/filings, released at **v0.1.0** on 2026-11-18.
 **v0.1.1** adds Arena-native presets (six, below) and the fixes under "Resolume's habits,
 found for v0.1.1" in the traps. On macOS Resolume has only driven v0.1.1 through its REST API
-(the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+(the presets); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 
 ## The idea
 
@@ -198,7 +198,7 @@ mutants all caught, 25 controls swept with none dead, and the bench. In Arena 7.
 Mac, over its REST API only: the plugin loaded, all six presets listed and each recalled
 exactly (`arena_presets.py check`), and each drawn there as a still on a test picture
 (`arena_presets.py shots`). None was watched moving; the fixes above are proven by the
-harness, not in Arena. v0.1.1 on Windows: WINDOWS_PENDING.
+harness, not in Arena. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 
 Assumed: a 1 mm filing of aspect 5; the friction μ (default 0.2; no checked figure for iron
 on paper was found); the reference dose; the neighbour field softened over b and cut at 1.5 L;

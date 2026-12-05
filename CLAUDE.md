@@ -157,4 +157,4 @@ constructor does not open the log, but inside Arena/Avenue the preset installer'
   Arena/Avenue, once per process, and never deletes: keep preset names stable once shipped.
   `STOATWORKS_ARENA_PRESETS=off` stops it.
 - In Arena 7.29 on macOS, over REST only: all six listed, recalled exactly and drawn as
-  stills, never watched moving. v0.1.1 on Windows: WINDOWS_PENDING.
+  stills, never watched moving. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (2 skipped).
